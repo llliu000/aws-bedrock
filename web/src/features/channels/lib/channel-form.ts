@@ -291,6 +291,7 @@ export const channelFormSchema = z
     allow_include_obfuscation: z.boolean().optional(), // OpenAI: include usage obfuscation
     allow_inference_geo: z.boolean().optional(), // OpenAI/Anthropic: inference geography
     allow_speed: z.boolean().optional(), // Anthropic: speed mode control
+    aws_bedrock_compat: z.boolean().optional(), // Anthropic: AWS Bedrock compatibility mode
     claude_beta_query: z.boolean().optional(), // Anthropic: beta query passthrough
     ollama_openai_chat: z.boolean().optional(), // Ollama: OpenAI-compatible /v1/chat/completions instead of native /api/chat
     disable_task_polling_sleep: z.boolean().optional(),
@@ -498,6 +499,7 @@ export const CHANNEL_FORM_DEFAULT_VALUES: ChannelFormValues = {
   allow_include_obfuscation: false,
   allow_inference_geo: false,
   allow_speed: false,
+  aws_bedrock_compat: false,
   claude_beta_query: false,
   ollama_openai_chat: false,
   disable_task_polling_sleep: false,
@@ -586,6 +588,7 @@ export function transformChannelToFormDefaults(
   let allowIncludeObfuscation = false
   let allowInferenceGeo = false
   let allowSpeed = false
+  let awsBedrockCompat = false
   let claudeBetaQuery = false
   let ollamaOpenAIChat = false
   let disableTaskPollingSleep = false
@@ -613,6 +616,7 @@ export function transformChannelToFormDefaults(
       allowIncludeObfuscation = parsed.allow_include_obfuscation === true
       allowInferenceGeo = parsed.allow_inference_geo === true
       allowSpeed = parsed.allow_speed === true
+      awsBedrockCompat = parsed.aws_bedrock_compat === true
       claudeBetaQuery = parsed.claude_beta_query === true
       ollamaOpenAIChat = parsed.ollama_openai_chat === true
       disableTaskPollingSleep = parsed.disable_task_polling_sleep === true
@@ -685,6 +689,7 @@ export function transformChannelToFormDefaults(
     allow_include_obfuscation: allowIncludeObfuscation,
     allow_inference_geo: allowInferenceGeo,
     allow_speed: allowSpeed,
+    aws_bedrock_compat: awsBedrockCompat,
     claude_beta_query: claudeBetaQuery,
     ollama_openai_chat: ollamaOpenAIChat,
     disable_task_polling_sleep: disableTaskPollingSleep,
@@ -845,8 +850,14 @@ function buildSettingsJSON(formData: ChannelFormValues): string {
 
   if (CLAUDE_FIELD_PASSTHROUGH_TYPES.has(formData.type)) {
     settingsObj.allow_speed = formData.allow_speed === true
-  } else if ('allow_speed' in settingsObj) {
+    if (formData.type === 14) {
+      settingsObj.aws_bedrock_compat = formData.aws_bedrock_compat === true
+    } else {
+      delete settingsObj.aws_bedrock_compat
+    }
+  } else {
     delete settingsObj.allow_speed
+    delete settingsObj.aws_bedrock_compat
   }
 
   // Only the Anthropic adaptor supports forcing the Claude beta query.

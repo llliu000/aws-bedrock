@@ -509,6 +509,8 @@
     "Allow accountFilter parameter": "允许 accountFilter 参数",
     "Allow balance redemption": "允许余额兑换",
     "Allow Claude beta query passthrough": "允许 Claude beta 查询透传",
+    "Enable AWS Bedrock compatibility": "启用 AWS Bedrock 兼容模式",
+    "Use AWS Bedrock validation and error semantics while forwarding requests to the native Claude API": "转发请求到 Claude 原生 API，同时使用 AWS Bedrock 的校验和错误语义",
     "Allow clients to query configured prices via `/api/ratio`.": "允许客户端通过 `/api/ratio` 查询配置的价格。",
     "Allow clients to query configured ratios via `/api/ratio`.": "允许客户端通过 `/api/ratio` 查询配置的比例。",
     "Allow HTTP image requests": "允许 HTTP 图像请求",

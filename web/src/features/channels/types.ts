@@ -141,6 +141,7 @@ export interface ChannelOtherSettings {
   allow_include_obfuscation?: boolean
   allow_inference_geo?: boolean
   allow_speed?: boolean
+  aws_bedrock_compat?: boolean
   claude_beta_query?: boolean
   ollama_openai_chat?: boolean
   disable_task_polling_sleep?: boolean

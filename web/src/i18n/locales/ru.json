@@ -509,6 +509,8 @@
     "Allow accountFilter parameter": "Разрешить параметр accountFilter",
     "Allow balance redemption": "Разрешить оплату балансом",
     "Allow Claude beta query passthrough": "Разрешить проброс бета-запросов Claude",
+    "Enable AWS Bedrock compatibility": "Включить совместимость с AWS Bedrock",
+    "Use AWS Bedrock validation and error semantics while forwarding requests to the native Claude API": "Использовать проверку и семантику ошибок AWS Bedrock при передаче запросов в нативный API Claude",
     "Allow clients to query configured prices via `/api/ratio`.": "Разрешить клиентам запрашивать настроенные цены через `/api/ratio`.",
     "Allow clients to query configured ratios via `/api/ratio`.": "Разрешить клиентам запрашивать настроенные соотношения через `/api/ratio`.",
     "Allow HTTP image requests": "Разрешить HTTP-запросы изображений",

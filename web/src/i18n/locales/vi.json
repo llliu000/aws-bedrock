@@ -509,6 +509,8 @@
     "Allow accountFilter parameter": "Cho phép tham số accountFilter",
     "Allow balance redemption": "Cho phép thanh toán bằng số dư",
     "Allow Claude beta query passthrough": "Cho phép chuyển tiếp truy vấn beta Claude",
+    "Enable AWS Bedrock compatibility": "Bật khả năng tương thích AWS Bedrock",
+    "Use AWS Bedrock validation and error semantics while forwarding requests to the native Claude API": "Sử dụng xác thực và ngữ nghĩa lỗi của AWS Bedrock khi chuyển tiếp yêu cầu đến API Claude gốc",
     "Allow clients to query configured prices via `/api/ratio`.": "Cho phép ứng dụng khách truy vấn giá đã cấu hình qua `/api/ratio`.",
     "Allow clients to query configured ratios via `/api/ratio`.": "Cho phép khách hàng truy vấn các tỷ lệ đã cấu hình thông qua `/api/ratio`.",
     "Allow HTTP image requests": "Cho phép yêu cầu hình ảnh HTTP",

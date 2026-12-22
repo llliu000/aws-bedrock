@@ -352,6 +352,7 @@ const SENSITIVE_FORM_FIELDS = [
   'allow_include_obfuscation',
   'allow_inference_geo',
   'allow_speed',
+  'aws_bedrock_compat',
   'claude_beta_query',
   'ollama_openai_chat',
   'disable_task_polling_sleep',
@@ -3270,6 +3271,34 @@ export function ChannelMutateDrawer({
                   </FormItem>
                 )}
               />
+
+              {currentType === 14 && (
+                <FormField
+                  control={form.control}
+                  name='aws_bedrock_compat'
+                  render={({ field }) => (
+                    <FormItem className='flex items-center justify-between gap-3 px-4 py-3'>
+                      <div className='space-y-0.5'>
+                        <FormLabel className='text-sm'>
+                          {t('Enable AWS Bedrock compatibility')}
+                        </FormLabel>
+                        <FormDescription>
+                          {t(
+                            'Use AWS Bedrock validation and error semantics while forwarding requests to the native Claude API'
+                          )}
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          disabled={sensitiveLocked}
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              )}
 
               {currentType === 14 && (
                 <FormField

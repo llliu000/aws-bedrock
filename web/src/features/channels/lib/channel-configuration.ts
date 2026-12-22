@@ -82,6 +82,7 @@ const CONFIGURATION_BLOCKS = {
       'allow_include_obfuscation',
       'allow_inference_geo',
       'allow_speed',
+      'aws_bedrock_compat',
       'claude_beta_query',
     ],
   },
