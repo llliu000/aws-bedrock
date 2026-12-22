@@ -63,6 +63,33 @@ func NewValidationAPIError(err error) *types.NewAPIError {
 	}, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
 }
 
+// NormalizeAPIError converts an internal relay error into Bedrock error
+// semantics before the Claude outer envelope is written to the client.
+func NormalizeAPIError(apiErr *types.NewAPIError) *types.NewAPIError {
+	if apiErr == nil {
+		return nil
+	}
+	if apiErr.GetErrorType() == types.ErrorTypeClaudeError && isBedrockErrorType(string(apiErr.GetErrorCode())) {
+		return apiErr
+	}
+	errorType := errorTypeForStatus(apiErr.StatusCode)
+	if apiErr.GetErrorType() == types.ErrorTypeClaudeError {
+		errorType = errorTypeForClaudeError(string(apiErr.GetErrorCode()), apiErr.StatusCode)
+	}
+	statusCode := apiErr.StatusCode
+	if statusCode <= 0 || statusCode == http.StatusOK {
+		statusCode = statusCodeForErrorType(errorType)
+	}
+	options := make([]types.NewAPIErrorOptions, 0, 1)
+	if statusCode == http.StatusBadRequest || statusCode == http.StatusForbidden || statusCode == http.StatusNotFound || types.IsSkipRetryError(apiErr) {
+		options = append(options, types.ErrOptionWithSkipRetry())
+	}
+	return types.WithClaudeError(types.ClaudeError{
+		Type:    errorType,
+		Message: errorMessage(errorType, errors.New(apiErr.Error())),
+	}, statusCode, options...)
+}
+
 func FromHTTPResponse(resp *http.Response) *types.NewAPIError {
 	if resp == nil {
 		return types.WithClaudeError(types.ClaudeError{
@@ -137,6 +164,17 @@ func errorTypeForStatus(statusCode int) string {
 			return InternalServerException
 		}
 		return ValidationException
+	}
+}
+
+func isBedrockErrorType(errorType string) bool {
+	switch errorType {
+	case ValidationException, AccessDeniedException, ResourceNotFoundException,
+		ThrottlingException, InternalServerException, ServiceUnavailableException,
+		ModelTimeoutException:
+		return true
+	default:
+		return false
 	}
 }
 
