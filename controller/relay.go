@@ -25,6 +25,7 @@ import (
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relay/helper"
 	"github.com/QuantumNous/new-api/relay/requestplugin"
+	relaydto "github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/QuantumNous/new-api/setting/operation_setting"
@@ -70,6 +71,17 @@ func geminiRelayHandler(c *gin.Context, info *relaycommon.RelayInfo) *types.NewA
 	return err
 }
 
+func bedrockCompatEnabled(c *gin.Context, info *relaycommon.RelayInfo, relayFormat types.RelayFormat) bool {
+	if relayFormat != types.RelayFormatClaude {
+		return false
+	}
+	if info != nil {
+		return info.ChannelOtherSettings.AWSBedrockCompat
+	}
+	settings, ok := common.GetContextKeyType[relaydto.ChannelOtherSettings](c, constant.ContextKeyChannelOtherSetting)
+	return ok && settings.AWSBedrockCompat
+}
+
 func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	requestId := c.GetString(common.RequestIdKey)
@@ -102,17 +114,24 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 
 	defer func() {
 		if newAPIError != nil {
-			if relayInfo != nil && relayInfo.ChannelOtherSettings.AWSBedrockCompat && relayFormat == types.RelayFormatClaude {
+			bedrockCompat := bedrockCompatEnabled(c, relayInfo, relayFormat)
+			if bedrockCompat {
 				newAPIError = bedrockcompat.NormalizeAPIError(newAPIError)
 			}
 			service.RecordRequestPolicyTermination(c, newAPIError)
 			logger.LogError(c, common.LogText("relay error: %s", common.LocalLogPreview(newAPIError.Error())))
-			newAPIError.SetMessage(common.MessageWithRequestId(newAPIError.Error(), requestId))
 			upstreamURLs := common.UpstreamAddresses(c)
 			if relayFormat != types.RelayFormatOpenAIRealtime && c.Writer.Written() &&
 				strings.HasPrefix(c.Writer.Header().Get("Content-Type"), "text/event-stream") {
-				helper.StreamErrorData(c, relayFormat, newAPIError)
+				if bedrockCompat {
+					bedrockcompat.StreamErrorData(c, newAPIError, upstreamURLs...)
+				} else {
+					helper.StreamErrorData(c, relayFormat, newAPIError)
+				}
 				return
+			}
+			if !bedrockCompat {
+				newAPIError.SetMessage(common.MessageWithRequestId(newAPIError.Error(), requestId))
 			}
 			if relayFormat != types.RelayFormatOpenAIRealtime {
 				c.Header("Content-Type", "application/json; charset=utf-8")
@@ -121,10 +140,14 @@ func Relay(c *gin.Context, relayFormat types.RelayFormat) {
 			case types.RelayFormatOpenAIRealtime:
 				helper.WssError(c, ws, newAPIError.ToOpenAIError(upstreamURLs...))
 			case types.RelayFormatClaude:
-				c.JSON(newAPIError.StatusCode, gin.H{
-					"type":  "error",
-					"error": newAPIError.ToClaudeError(upstreamURLs...),
-				})
+				if bedrockCompat {
+					bedrockcompat.WriteError(c, newAPIError, requestId, upstreamURLs...)
+				} else {
+					c.JSON(newAPIError.StatusCode, gin.H{
+						"type":  "error",
+						"error": newAPIError.ToClaudeError(upstreamURLs...),
+					})
+				}
 			default:
 				c.JSON(newAPIError.StatusCode, gin.H{
 					"error": newAPIError.ToOpenAIError(upstreamURLs...),

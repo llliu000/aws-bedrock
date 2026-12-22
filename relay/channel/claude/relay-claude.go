@@ -335,7 +335,11 @@ func (s *Stream) Finish(c *gin.Context, info *relaycommon.RelayInfo, streamErr *
 			return nil, streamErr
 		}
 		common.SetContextKey(c, constant.ContextKeyResponseStreamStatus, info.StreamStatus)
-		helper.StreamErrorData(c, info.RelayFormat, streamErr)
+		if info.ChannelOtherSettings.AWSBedrockCompat && info.RelayFormat == types.RelayFormatClaude {
+			bedrockcompat.StreamErrorData(c, streamErr, common.UpstreamAddresses(c)...)
+		} else {
+			helper.StreamErrorData(c, info.RelayFormat, streamErr)
+		}
 		completeClaudeStreamUsage(c, info, s.ClaudeResponseInfo)
 		return s.Usage, nil
 	}
