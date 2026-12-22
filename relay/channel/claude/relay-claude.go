@@ -76,6 +76,9 @@ func shouldSkipClaudeMessageDeltaUsagePatch(info *relaycommon.RelayInfo) bool {
 	if info == nil {
 		return false
 	}
+	if info.ChannelOtherSettings.AWSBedrockCompat {
+		return true
+	}
 	return info.ChannelSetting.PassThroughBodyEnabled
 }
 
