@@ -169,7 +169,7 @@ func validateComplexFields(request *dto.ClaudeRequest) error {
 	if err := validateObjectArray("safeguards", request.Safeguards); err != nil {
 		return err
 	}
-	return validateRawJSONValue("fallbacks", request.Fallbacks, "object", "array")
+	return nil
 }
 
 func validateRawJSONType(name string, data json.RawMessage, want string) error {
