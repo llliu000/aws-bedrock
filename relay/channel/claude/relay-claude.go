@@ -76,7 +76,7 @@ func shouldSkipClaudeMessageDeltaUsagePatch(info *relaycommon.RelayInfo) bool {
 	if info == nil {
 		return false
 	}
-	if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
+	if bedrockcompat.Enabled(info.ChannelOtherSettings) {
 		return true
 	}
 	return info.ChannelSetting.PassThroughBodyEnabled
