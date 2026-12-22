@@ -24,5 +24,8 @@ func PrepareRequest(c *gin.Context, request *dto.ClaudeRequest, settings dto.Cha
 	if request == nil {
 		return errors.New("claude request is nil")
 	}
-	return NormalizeRequest(c, request)
+	if err := NormalizeRequest(c, request); err != nil {
+		return err
+	}
+	return validateRequest(request)
 }
