@@ -259,6 +259,10 @@ type ClaudeRequest struct {
 	// ServiceTier specifies upstream service level and may affect billing.
 	// This field is filtered by default and can be enabled via channel setting allow_service_tier.
 	ServiceTier string `json:"service_tier,omitempty"`
+
+	// Extra preserves top-level request fields that are not modeled by this
+	// DTO, so protocol-specific fields can be forwarded without being dropped.
+	Extra map[string]json.RawMessage `json:"-"`
 }
 
 // UnmarshalJSON keeps client tools as raw JSON: Claude keeps schema property
@@ -277,7 +281,63 @@ func (c *ClaudeRequest) UnmarshalJSON(data []byte) error {
 	if len(fields.Tools) > 0 && kitutil.GetJsonType(fields.Tools) != "null" {
 		c.Tools = fields.Tools
 	}
+	var all map[string]json.RawMessage
+	if err := kitutil.Unmarshal(data, &all); err != nil {
+		return err
+	}
+	for _, known := range claudeRequestKnownFields {
+		delete(all, known)
+	}
+	if len(all) > 0 {
+		c.Extra = all
+	}
 	return nil
+}
+
+var claudeRequestKnownFields = []string{
+	"model",
+	"prompt",
+	"system",
+	"messages",
+	"cache_control",
+	"inference_geo",
+	"max_tokens",
+	"max_tokens_to_sample",
+	"stop_sequences",
+	"temperature",
+	"top_p",
+	"top_k",
+	"stream",
+	"tools",
+	"safeguards",
+	"context_management",
+	"output_config",
+	"output_format",
+	"container",
+	"tool_choice",
+	"thinking",
+	"mcp_servers",
+	"metadata",
+	"chat_template_kwargs",
+	"speed",
+	"service_tier",
+}
+
+// MarshalJSON merges preserved top-level fields with the modeled request.
+// Modeled fields are encoded last, so a stale Extra entry cannot override a
+// field modified by relay processing.
+func (c ClaudeRequest) MarshalJSON() ([]byte, error) {
+	type requestFields ClaudeRequest
+	data, err := kitutil.Marshal(requestFields(c))
+	if err != nil || len(c.Extra) == 0 {
+		return data, err
+	}
+	merged := make(map[string]json.RawMessage, len(c.Extra)+len(claudeRequestKnownFields))
+	maps.Copy(merged, c.Extra)
+	if err := kitutil.Unmarshal(data, &merged); err != nil {
+		return nil, err
+	}
+	return kitutil.Marshal(merged)
 }
 
 // OutputConfigForEffort just for extract effort
