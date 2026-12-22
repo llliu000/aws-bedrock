@@ -14,8 +14,7 @@ func Enabled(settings dto.ChannelOtherSettings) bool {
 }
 
 // PrepareRequest is the compatibility-layer entry point for a typed Claude
-// Messages request. Request validation and normalization are added here in
-// later stages. Keeping the dispatch in this package makes native Claude
+// Messages request. Keeping the dispatch in this package makes native Claude
 // behavior explicit when the compatibility switch is disabled.
 func PrepareRequest(c *gin.Context, request *dto.ClaudeRequest, settings dto.ChannelOtherSettings) error {
 	if !Enabled(settings) {
@@ -25,7 +24,7 @@ func PrepareRequest(c *gin.Context, request *dto.ClaudeRequest, settings dto.Cha
 		return errors.New("claude request is nil")
 	}
 	if err := NormalizeRequest(c, request); err != nil {
-		return err
+		return wrapRequestValidationError(err)
 	}
-	return validateRequest(request)
+	return wrapRequestValidationError(validateRequest(request))
 }
