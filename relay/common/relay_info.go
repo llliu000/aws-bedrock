@@ -1229,18 +1229,19 @@ func RemoveDisabledFields(jsonData []byte, channelOtherSettings dto.ChannelOther
 	}
 
 	var disabled []string
-	// 默认移除 service_tier，除非明确允许（避免额外计费风险）
-	if !channelOtherSettings.AllowServiceTier {
+	// Bedrock compatibility mode keeps Claude protocol fields intact. The
+	// compatibility layer validates these fields separately before forwarding.
+	if !channelOtherSettings.AWSBedrockCompat && !channelOtherSettings.AllowServiceTier {
 		disabled = append(disabled, "service_tier")
 	}
 
 	// 默认移除 inference_geo，除非明确允许（避免在未授权情况下透传数据驻留区域）
-	if !channelOtherSettings.AllowInferenceGeo {
+	if !channelOtherSettings.AWSBedrockCompat && !channelOtherSettings.AllowInferenceGeo {
 		disabled = append(disabled, "inference_geo")
 	}
 
 	// 默认移除 speed，除非明确允许（避免意外切换 Claude 推理速度模式）
-	if !channelOtherSettings.AllowSpeed {
+	if !channelOtherSettings.AWSBedrockCompat && !channelOtherSettings.AllowSpeed {
 		disabled = append(disabled, "speed")
 	}
 
@@ -1285,9 +1286,9 @@ func hasRemovableDisabledField(jsonData []byte, channelOtherSettings dto.Channel
 		"stream_options.include_obfuscation",
 	)
 
-	return (!channelOtherSettings.AllowServiceTier && values[0].Exists()) ||
-		(!channelOtherSettings.AllowInferenceGeo && values[1].Exists()) ||
-		(!channelOtherSettings.AllowSpeed && values[2].Exists()) ||
+	return (!channelOtherSettings.AWSBedrockCompat && !channelOtherSettings.AllowServiceTier && values[0].Exists()) ||
+		(!channelOtherSettings.AWSBedrockCompat && !channelOtherSettings.AllowInferenceGeo && values[1].Exists()) ||
+		(!channelOtherSettings.AWSBedrockCompat && !channelOtherSettings.AllowSpeed && values[2].Exists()) ||
 		(channelOtherSettings.DisableStore && values[3].Exists()) ||
 		(!channelOtherSettings.AllowSafetyIdentifier && values[4].Exists()) ||
 		(!channelOtherSettings.AllowIncludeObfuscation && values[5].Exists())
