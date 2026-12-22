@@ -25,6 +25,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 
 	info.InitChannelMeta(c)
 	if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
+		bedrockcompat.SetEnabledForContext(c, true)
 		info.ChannelOtherSettings.AWSBedrockCompat = true
 	}
 

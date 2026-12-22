@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/pkg/jsplugin"
+	"github.com/QuantumNous/new-api/relay/channel/claude/bedrockcompat"
 	relayconstant "github.com/QuantumNous/new-api/relay/constant"
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
@@ -689,6 +690,7 @@ func SetupContextForSelectedChannel(c *gin.Context, channel *model.Channel, mode
 		}
 	}
 	common.SetContextKey(c, constant.ContextKeyChannelOtherSetting, otherSettings)
+	bedrockcompat.SetEnabledForContext(c, otherSettings.AWSBedrockCompat)
 	common.SetContextKey(c, constant.ContextKeyProviderPlugin, providerPlugin)
 	switch channel.Type {
 	case constant.ChannelTypeTaskPlugin:

@@ -78,6 +78,9 @@ func bedrockCompatEnabled(c *gin.Context, info *relaycommon.RelayInfo, relayForm
 	if info != nil {
 		return bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings)
 	}
+	if bedrockcompat.EnabledForContext(c, relaydto.ChannelOtherSettings{}) {
+		return true
+	}
 	settings, ok := common.GetContextKeyType[relaydto.ChannelOtherSettings](c, constant.ContextKeyChannelOtherSetting)
 	return ok && bedrockcompat.Enabled(settings)
 }

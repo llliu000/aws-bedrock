@@ -5,11 +5,23 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestEnabledForContextFollowsSelectedChannel(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+
+	SetEnabledForContext(c, true)
+	assert.True(t, EnabledForContext(c, dto.ChannelOtherSettings{}))
+
+	SetEnabledForContext(c, false)
+	assert.False(t, EnabledForContext(c, dto.ChannelOtherSettings{AWSBedrockCompat: true}))
+}
 
 func TestWriteErrorUsesBedrockEnvelope(t *testing.T) {
 	gin.SetMode(gin.TestMode)
