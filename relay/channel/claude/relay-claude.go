@@ -76,7 +76,7 @@ func shouldSkipClaudeMessageDeltaUsagePatch(info *relaycommon.RelayInfo) bool {
 	if info == nil {
 		return false
 	}
-	if info.ChannelOtherSettings.AWSBedrockCompat {
+	if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 		return true
 	}
 	return info.ChannelSetting.PassThroughBodyEnabled
@@ -115,7 +115,7 @@ func (s *Stream) HandleData(c *gin.Context, info *relaycommon.RelayInfo, data st
 		return types.NewError(err, types.ErrorCodeBadResponseBody)
 	}
 	if claudeError := claudeResponse.GetClaudeError(); claudeError != nil && claudeError.Type != "" {
-		if info.ChannelOtherSettings.AWSBedrockCompat {
+		if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 			apiErr := bedrockcompat.FromClaudeError(*claudeError, 0)
 			bedrockcompat.LogUpstreamError(c, apiErr.StatusCode, string(apiErr.GetErrorCode()), apiErr.Error())
 			return apiErr
@@ -335,7 +335,7 @@ func (s *Stream) Finish(c *gin.Context, info *relaycommon.RelayInfo, streamErr *
 			return nil, streamErr
 		}
 		common.SetContextKey(c, constant.ContextKeyResponseStreamStatus, info.StreamStatus)
-		if info.ChannelOtherSettings.AWSBedrockCompat && info.RelayFormat == types.RelayFormatClaude {
+		if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) && info.RelayFormat == types.RelayFormatClaude {
 			bedrockcompat.StreamErrorData(c, streamErr, common.UpstreamAddresses(c)...)
 		} else {
 			helper.StreamErrorData(c, info.RelayFormat, streamErr)
@@ -427,7 +427,7 @@ func HandleClaudeResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 		return types.NewError(err, types.ErrorCodeBadResponseBody)
 	}
 	if claudeError := claudeResponse.GetClaudeError(); claudeError != nil && claudeError.Type != "" {
-		if info.ChannelOtherSettings.AWSBedrockCompat {
+		if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 			apiErr := bedrockcompat.FromClaudeError(*claudeError, httpResp.StatusCode)
 			bedrockcompat.LogUpstreamError(c, apiErr.StatusCode, string(apiErr.GetErrorCode()), apiErr.Error())
 			return apiErr

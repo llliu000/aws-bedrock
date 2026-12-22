@@ -76,10 +76,10 @@ func bedrockCompatEnabled(c *gin.Context, info *relaycommon.RelayInfo, relayForm
 		return false
 	}
 	if info != nil {
-		return info.ChannelOtherSettings.AWSBedrockCompat
+		return bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings)
 	}
 	settings, ok := common.GetContextKeyType[relaydto.ChannelOtherSettings](c, constant.ContextKeyChannelOtherSetting)
-	return ok && settings.AWSBedrockCompat
+	return ok && bedrockcompat.Enabled(settings)
 }
 
 func Relay(c *gin.Context, relayFormat types.RelayFormat) {

@@ -13,7 +13,7 @@ import (
 )
 
 func newConvertRequestFailedError(c *gin.Context, info *relaycommon.RelayInfo, err error) *types.NewAPIError {
-	if info != nil && info.ChannelOtherSettings.AWSBedrockCompat && bedrockcompat.IsRequestValidationError(err) {
+	if info != nil && bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) && bedrockcompat.IsRequestValidationError(err) {
 		return bedrockcompat.NewValidationAPIError(err)
 	}
 	// A request plugin's rejection or failure keeps its own status and code.

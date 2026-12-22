@@ -36,7 +36,7 @@ func (a *Adaptor) ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayIn
 
 func (a *Adaptor) ConvertClaudeRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.ClaudeRequest) (any, error) {
 	if info != nil {
-		if bedrockcompat.Enabled(info.ChannelOtherSettings) {
+		if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 			bedrockcompat.ApplyMappedModel(request, info.UpstreamModelName)
 		}
 		if err := bedrockcompat.PrepareRequest(c, request, info.ChannelOtherSettings); err != nil {
@@ -119,7 +119,7 @@ func CommonClaudeHeadersOperation(c *gin.Context, req *http.Header, info *relayc
 		req.Set("anthropic-beta", anthropicBeta)
 	}
 	model_setting.GetClaudeSettings().WriteHeaders(info.OriginModelName, req)
-	if info.ChannelOtherSettings.AWSBedrockCompat {
+	if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 		bedrockcompat.ApplyHeaders(c, req)
 		bedrockcompat.LogRequestHeaders(c, info.UpstreamModelName, *req)
 	}

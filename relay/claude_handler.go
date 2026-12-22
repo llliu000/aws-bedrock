@@ -24,6 +24,9 @@ import (
 func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *types.NewAPIError) {
 
 	info.InitChannelMeta(c)
+	if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
+		info.ChannelOtherSettings.AWSBedrockCompat = true
+	}
 
 	claudeReq, ok := info.Request.(*dto.ClaudeRequest)
 
@@ -77,7 +80,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 
 	if !model_setting.GetGlobalSettings().PassThroughRequestEnabled &&
 		!info.ChannelSetting.PassThroughBodyEnabled &&
-		!info.ChannelOtherSettings.AWSBedrockCompat &&
+		!bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) &&
 		service.ShouldChatCompletionsUseResponsesGlobal(info.ChannelId, info.ChannelType, info.OriginModelName) {
 		usage, newApiErr := textRequestViaResponses(c, info, adaptor, request)
 		if newApiErr != nil {
@@ -90,7 +93,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 
 	var requestBody io.Reader
 	if (model_setting.GetGlobalSettings().PassThroughRequestEnabled || info.ChannelSetting.PassThroughBodyEnabled) &&
-		!info.ChannelOtherSettings.AWSBedrockCompat {
+		!bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 		storage, err := common.GetBodyStorage(c)
 		if err != nil {
 			return types.NewErrorWithStatusCode(err, types.ErrorCodeReadRequestBodyFailed, http.StatusBadRequest, types.ErrOptionWithSkipRetry())
@@ -129,7 +132,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		if newAPIError = requestplugin.Egress(c, info, jsonData); newAPIError != nil {
 			return newAPIError
 		}
-		if info.ChannelOtherSettings.AWSBedrockCompat {
+		if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 			jsonData, err = bedrockcompat.SanitizeRequestBody(jsonData)
 			if err != nil {
 				return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
@@ -158,7 +161,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		httpResp = resp.(*http.Response)
 		info.IsStream = info.IsStream || strings.HasPrefix(httpResp.Header.Get("Content-Type"), "text/event-stream")
 		if httpResp.StatusCode != http.StatusOK {
-			if info.ChannelOtherSettings.AWSBedrockCompat {
+			if bedrockcompat.EnabledForContext(c, info.ChannelOtherSettings) {
 				newAPIError = bedrockcompat.FromHTTPResponse(httpResp)
 				bedrockcompat.LogUpstreamError(c, newAPIError.StatusCode, string(newAPIError.GetErrorCode()), newAPIError.Error())
 			} else {
