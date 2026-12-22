@@ -138,7 +138,42 @@ type ClaudeMessage struct {
 	Content any    `json:"content"`
 	// OutputConfig carries per-message effort (beta): an effort-only system
 	// message has empty content and the new level in output_config.effort.
-	OutputConfig json.RawMessage `json:"output_config,omitempty"`
+	OutputConfig json.RawMessage            `json:"output_config,omitempty"`
+	Extra        map[string]json.RawMessage `json:"-"`
+}
+
+func (c *ClaudeMessage) UnmarshalJSON(data []byte) error {
+	type messageFields ClaudeMessage
+	var fields messageFields
+	if err := kitutil.Unmarshal(data, &fields); err != nil {
+		return err
+	}
+	*c = ClaudeMessage(fields)
+	var all map[string]json.RawMessage
+	if err := kitutil.Unmarshal(data, &all); err != nil {
+		return err
+	}
+	for _, known := range []string{"role", "content", "output_config"} {
+		delete(all, known)
+	}
+	if len(all) > 0 {
+		c.Extra = all
+	}
+	return nil
+}
+
+func (c ClaudeMessage) MarshalJSON() ([]byte, error) {
+	type messageFields ClaudeMessage
+	data, err := kitutil.Marshal(messageFields(c))
+	if err != nil || len(c.Extra) == 0 {
+		return data, err
+	}
+	merged := make(map[string]json.RawMessage, len(c.Extra)+3)
+	maps.Copy(merged, c.Extra)
+	if err := kitutil.Unmarshal(data, &merged); err != nil {
+		return nil, err
+	}
+	return kitutil.Marshal(merged)
 }
 
 func (c *ClaudeMessage) IsStringContent() bool {
@@ -233,25 +268,27 @@ type ClaudeRequest struct {
 	CacheControl json.RawMessage `json:"cache_control,omitempty"`
 	// InferenceGeo controls Claude data residency region.
 	// This field is filtered by default and can be enabled via channel setting allow_inference_geo.
-	InferenceGeo      string          `json:"inference_geo,omitempty"`
-	MaxTokens         *uint           `json:"max_tokens,omitempty"`
-	MaxTokensToSample *uint           `json:"max_tokens_to_sample,omitempty"`
-	StopSequences     []string        `json:"stop_sequences,omitempty"`
-	Temperature       *float64        `json:"temperature,omitempty"`
-	TopP              *float64        `json:"top_p,omitempty"`
-	TopK              *int            `json:"top_k,omitempty"`
-	Stream            *bool           `json:"stream,omitempty"`
-	Tools             any             `json:"tools,omitempty"`
-	Safeguards        json.RawMessage `json:"safeguards,omitempty"`
-	ContextManagement json.RawMessage `json:"context_management,omitempty"`
-	Fallbacks         json.RawMessage `json:"fallbacks,omitempty"`
-	OutputConfig      json.RawMessage `json:"output_config,omitempty"`
-	OutputFormat      json.RawMessage `json:"output_format,omitempty"`
-	Container         json.RawMessage `json:"container,omitempty"`
-	ToolChoice        any             `json:"tool_choice,omitempty"`
-	Thinking          *Thinking       `json:"thinking,omitempty"`
-	McpServers        json.RawMessage `json:"mcp_servers,omitempty"`
-	Metadata          json.RawMessage `json:"metadata,omitempty"`
+	InferenceGeo         string          `json:"inference_geo,omitempty"`
+	MaxTokens            *uint           `json:"max_tokens,omitempty"`
+	MaxTokensToSample    *uint           `json:"max_tokens_to_sample,omitempty"`
+	StopSequences        []string        `json:"stop_sequences,omitempty"`
+	StopSequencesPresent bool            `json:"-"`
+	StopSequencesRaw     json.RawMessage `json:"-"`
+	Temperature          *float64        `json:"temperature,omitempty"`
+	TopP                 *float64        `json:"top_p,omitempty"`
+	TopK                 *int            `json:"top_k,omitempty"`
+	Stream               *bool           `json:"stream,omitempty"`
+	Tools                any             `json:"tools,omitempty"`
+	Safeguards           json.RawMessage `json:"safeguards,omitempty"`
+	ContextManagement    json.RawMessage `json:"context_management,omitempty"`
+	Fallbacks            json.RawMessage `json:"fallbacks,omitempty"`
+	OutputConfig         json.RawMessage `json:"output_config,omitempty"`
+	OutputFormat         json.RawMessage `json:"output_format,omitempty"`
+	Container            json.RawMessage `json:"container,omitempty"`
+	ToolChoice           any             `json:"tool_choice,omitempty"`
+	Thinking             *Thinking       `json:"thinking,omitempty"`
+	McpServers           json.RawMessage `json:"mcp_servers,omitempty"`
+	Metadata             json.RawMessage `json:"metadata,omitempty"`
 	// vLLM Messages extension; forwarded verbatim when present.
 	ChatTemplateKwargs json.RawMessage `json:"chat_template_kwargs,omitempty"`
 	// Speed specifies the Claude inference speed mode.
@@ -285,6 +322,10 @@ func (c *ClaudeRequest) UnmarshalJSON(data []byte) error {
 	var all map[string]json.RawMessage
 	if err := kitutil.Unmarshal(data, &all); err != nil {
 		return err
+	}
+	if raw, ok := all["stop_sequences"]; ok {
+		c.StopSequencesPresent = true
+		c.StopSequencesRaw = raw
 	}
 	for _, known := range claudeRequestKnownFields {
 		delete(all, known)
@@ -331,13 +372,19 @@ var claudeRequestKnownFields = []string{
 func (c ClaudeRequest) MarshalJSON() ([]byte, error) {
 	type requestFields ClaudeRequest
 	data, err := kitutil.Marshal(requestFields(c))
-	if err != nil || len(c.Extra) == 0 {
+	if err != nil {
 		return data, err
+	}
+	if len(c.Extra) == 0 && !c.StopSequencesPresent {
+		return data, nil
 	}
 	merged := make(map[string]json.RawMessage, len(c.Extra)+len(claudeRequestKnownFields))
 	maps.Copy(merged, c.Extra)
 	if err := kitutil.Unmarshal(data, &merged); err != nil {
 		return nil, err
+	}
+	if c.StopSequencesPresent && len(c.StopSequences) == 0 && len(c.StopSequencesRaw) > 0 {
+		merged["stop_sequences"] = c.StopSequencesRaw
 	}
 	return kitutil.Marshal(merged)
 }
