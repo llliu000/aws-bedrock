@@ -71,7 +71,7 @@ func validateThinking(request *dto.ClaudeRequest) error {
 	if thinking == nil {
 		return nil
 	}
-	if thinking.Type == "enabled" || thinking.Type == "adaptive" {
+	if thinking.Type == "enabled" || thinking.Type == "adaptive" || thinking.Type == "between_tools" {
 		if request.Temperature != nil {
 			return fmt.Errorf("temperature cannot be set when thinking is enabled")
 		}
@@ -87,12 +87,12 @@ func validateThinking(request *dto.ClaudeRequest) error {
 		if thinking.BudgetTokens == nil || *thinking.BudgetTokens <= 0 {
 			return fmt.Errorf("thinking.budget_tokens must be greater than zero when thinking.type is enabled")
 		}
-	case "adaptive", "disabled":
-		if thinking.Type == "disabled" && thinking.BudgetTokens != nil {
-			return fmt.Errorf("thinking.budget_tokens cannot be set when thinking.type is disabled")
+	case "adaptive", "between_tools", "disabled":
+		if (thinking.Type == "disabled" || thinking.Type == "between_tools") && thinking.BudgetTokens != nil {
+			return fmt.Errorf("thinking.budget_tokens cannot be set when thinking.type is %s", thinking.Type)
 		}
 	default:
-		return fmt.Errorf("thinking.type must be enabled, adaptive, or disabled")
+		return fmt.Errorf("thinking.type must be enabled, adaptive, between_tools, or disabled")
 	}
 	return nil
 }

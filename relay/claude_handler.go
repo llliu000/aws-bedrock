@@ -134,6 +134,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 			if err != nil {
 				return types.NewError(err, types.ErrorCodeConvertRequestFailed, types.ErrOptionWithSkipRetry())
 			}
+			bedrockcompat.LogRequestBody(c, info.UpstreamModelName, jsonData)
 		}
 
 		logger.LogDebug(c, "requestBody: %s", jsonData)
@@ -159,6 +160,7 @@ func ClaudeHelper(c *gin.Context, info *relaycommon.RelayInfo) (newAPIError *typ
 		if httpResp.StatusCode != http.StatusOK {
 			if info.ChannelOtherSettings.AWSBedrockCompat {
 				newAPIError = bedrockcompat.FromHTTPResponse(httpResp)
+				bedrockcompat.LogUpstreamError(c, newAPIError.StatusCode, string(newAPIError.GetErrorCode()), newAPIError.Error())
 			} else {
 				newAPIError = service.RelayErrorHandler(c.Request.Context(), httpResp, false)
 			}

@@ -116,7 +116,9 @@ func (s *Stream) HandleData(c *gin.Context, info *relaycommon.RelayInfo, data st
 	}
 	if claudeError := claudeResponse.GetClaudeError(); claudeError != nil && claudeError.Type != "" {
 		if info.ChannelOtherSettings.AWSBedrockCompat {
-			return bedrockcompat.FromClaudeError(*claudeError, 0)
+			apiErr := bedrockcompat.FromClaudeError(*claudeError, 0)
+			bedrockcompat.LogUpstreamError(c, apiErr.StatusCode, string(apiErr.GetErrorCode()), apiErr.Error())
+			return apiErr
 		}
 		return types.WithClaudeError(*claudeError, http.StatusInternalServerError)
 	}
@@ -422,7 +424,9 @@ func HandleClaudeResponseData(c *gin.Context, info *relaycommon.RelayInfo, claud
 	}
 	if claudeError := claudeResponse.GetClaudeError(); claudeError != nil && claudeError.Type != "" {
 		if info.ChannelOtherSettings.AWSBedrockCompat {
-			return bedrockcompat.FromClaudeError(*claudeError, httpResp.StatusCode)
+			apiErr := bedrockcompat.FromClaudeError(*claudeError, httpResp.StatusCode)
+			bedrockcompat.LogUpstreamError(c, apiErr.StatusCode, string(apiErr.GetErrorCode()), apiErr.Error())
+			return apiErr
 		}
 		return types.WithClaudeError(*claudeError, http.StatusInternalServerError)
 	}

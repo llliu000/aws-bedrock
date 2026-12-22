@@ -121,6 +121,7 @@ func CommonClaudeHeadersOperation(c *gin.Context, req *http.Header, info *relayc
 	model_setting.GetClaudeSettings().WriteHeaders(info.OriginModelName, req)
 	if info.ChannelOtherSettings.AWSBedrockCompat {
 		bedrockcompat.ApplyHeaders(c, req)
+		bedrockcompat.LogRequestHeaders(c, info.UpstreamModelName, *req)
 	}
 }
 
