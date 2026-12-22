@@ -36,6 +36,9 @@ func (a *Adaptor) ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayIn
 
 func (a *Adaptor) ConvertClaudeRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.ClaudeRequest) (any, error) {
 	if info != nil {
+		if bedrockcompat.Enabled(info.ChannelOtherSettings) {
+			bedrockcompat.ApplyMappedModel(request, info.UpstreamModelName)
+		}
 		if err := bedrockcompat.PrepareRequest(c, request, info.ChannelOtherSettings); err != nil {
 			return nil, err
 		}
@@ -58,8 +61,7 @@ func (a *Adaptor) ConvertClaudeRequest(c *gin.Context, info *relaycommon.RelayIn
 		request.MaxTokens = &defaultMaxTokens
 	}
 	// ApplyClaudeThinkingModel no longer rewrites request.Model. Do not write
-	// a still-suffixed name back over the entry-normalized UpstreamModelName
-	// (AWS/Vertex look up getAwsModelID / claudeModelMap from that field).
+	// a still-suffixed name back over the entry-normalized UpstreamModelName.
 	if info.UpstreamModelName == "" {
 		info.UpstreamModelName = request.Model
 	}

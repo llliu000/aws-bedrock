@@ -13,6 +13,16 @@ func Enabled(settings dto.ChannelOtherSettings) bool {
 	return settings.AWSBedrockCompat
 }
 
+// ApplyMappedModel uses the model name already resolved by the channel's
+// normal local model-mapping flow. It intentionally performs no AWS model ID
+// conversion or regional prefixing.
+func ApplyMappedModel(request *dto.ClaudeRequest, upstreamModelName string) {
+	if request == nil || upstreamModelName == "" {
+		return
+	}
+	request.SetModelName(upstreamModelName)
+}
+
 // PrepareRequest is the compatibility-layer entry point for a typed Claude
 // Messages request. Keeping the dispatch in this package makes native Claude
 // behavior explicit when the compatibility switch is disabled.
