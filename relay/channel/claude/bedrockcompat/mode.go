@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/QuantumNous/new-api/relaykit/dto"
+	"github.com/gin-gonic/gin"
 )
 
 // Enabled reports whether the Anthropic channel is configured to use the
@@ -16,12 +17,12 @@ func Enabled(settings dto.ChannelOtherSettings) bool {
 // Messages request. Request validation and normalization are added here in
 // later stages. Keeping the dispatch in this package makes native Claude
 // behavior explicit when the compatibility switch is disabled.
-func PrepareRequest(request *dto.ClaudeRequest, settings dto.ChannelOtherSettings) error {
+func PrepareRequest(c *gin.Context, request *dto.ClaudeRequest, settings dto.ChannelOtherSettings) error {
 	if !Enabled(settings) {
 		return nil
 	}
 	if request == nil {
 		return errors.New("claude request is nil")
 	}
-	return nil
+	return NormalizeRequest(c, request)
 }

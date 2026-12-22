@@ -36,7 +36,7 @@ func (a *Adaptor) ConvertGeminiRequest(c *gin.Context, info *relaycommon.RelayIn
 
 func (a *Adaptor) ConvertClaudeRequest(c *gin.Context, info *relaycommon.RelayInfo, request *dto.ClaudeRequest) (any, error) {
 	if info != nil {
-		if err := bedrockcompat.PrepareRequest(request, info.ChannelOtherSettings); err != nil {
+		if err := bedrockcompat.PrepareRequest(c, request, info.ChannelOtherSettings); err != nil {
 			return nil, err
 		}
 	}
@@ -117,6 +117,9 @@ func CommonClaudeHeadersOperation(c *gin.Context, req *http.Header, info *relayc
 		req.Set("anthropic-beta", anthropicBeta)
 	}
 	model_setting.GetClaudeSettings().WriteHeaders(info.OriginModelName, req)
+	if info.ChannelOtherSettings.AWSBedrockCompat {
+		bedrockcompat.ApplyHeaders(c, req)
+	}
 }
 
 func (a *Adaptor) SetupRequestHeader(c *gin.Context, req *http.Header, info *relaycommon.RelayInfo) error {
