@@ -77,6 +77,7 @@ func newAwsClient(c *gin.Context, info *relaycommon.RelayInfo) (*bedrockruntime.
 			Region:                  region,
 			BearerAuthTokenProvider: bearer.StaticTokenProvider{Token: bearer.Token{Value: apiKey}},
 			HTTPClient:              httpClient,
+			BaseEndpoint:            aws.String(info.ChannelBaseUrl),
 		})
 	case 3:
 		ak := awsSecret[0]
